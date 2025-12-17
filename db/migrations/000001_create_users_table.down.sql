@@ -1,0 +1,3 @@
+-- +goose Down
+-- SQL section 'Down' is executed when this migration is rolled back
+DROP TABLE users;

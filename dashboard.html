@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1, h2 {
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, button {
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        input {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            border: none;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .result {
+            background-color: #e9ecef;
+            border-left: 4px solid #007bff;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 4px;
+        }
+        .user-list {
+            border-collapse: collapse;
+            width: 100%;
+        }
+        .user-list th, .user-list td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        .user-list th {
+            background-color: #f2f2f2;
+        }
+        .actions button {
+            margin-right: 5px;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        .delete-btn {
+            background-color: #dc3545;
+        }
+        .delete-btn:hover {
+            background-color: #c82333;
+        }
+        .update-btn {
+            background-color: #28a745;
+        }
+        .update-btn:hover {
+            background-color: #218838;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>User Management Dashboard</h1>
+        <p>This dashboard demonstrates the User Management API built with GoFiber.</p>
+    </div>
+
+    <div class="container">
+        <h2>Create User</h2>
+        <form id="createUserForm">
+            <div class="form-group">
+                <label for="name">Name:</label>
+                <input type="text" id="name" required>
+            </div>
+            <div class="form-group">
+                <label for="dob">Date of Birth (YYYY-MM-DD):</label>
+                <input type="text" id="dob" placeholder="1990-05-10" required>
+            </div>
+            <button type="submit">Create User</button>
+        </form>
+        <div id="createResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="container">
+        <h2>Get User</h2>
+        <form id="getUserForm">
+            <div class="form-group">
+                <label for="userId">User ID:</label>
+                <input type="number" id="userId" required>
+            </div>
+            <button type="submit">Get User</button>
+        </form>
+        <div id="getUserResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="container">
+        <h2>All Users</h2>
+        <button id="refreshUsers">Refresh Users</button>
+        <div id="usersList"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api';
+
+        // Create User
+        document.getElementById('createUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const dob = document.getElementById('dob').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/users`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ name, dob: `${dob}T00:00:00Z` })
+                });
+
+                const result = await response.json();
+                const resultDiv = document.getElementById('createResult');
+                resultDiv.style.display = 'block';
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `<strong>Success!</strong> User created with ID: ${result.id}`;
+                    resultDiv.style.borderLeftColor = '#28a745';
+                    // Clear form
+                    document.getElementById('createUserForm').reset();
+                } else {
+                    resultDiv.innerHTML = `<strong>Error:</strong> ${result.error}`;
+                    resultDiv.style.borderLeftColor = '#dc3545';
+                }
+            } catch (error) {
+                const resultDiv = document.getElementById('createResult');
+                resultDiv.style.display = 'block';
+                resultDiv.innerHTML = `<strong>Error:</strong> ${error.message}`;
+                resultDiv.style.borderLeftColor = '#dc3545';
+            }
+        });
+
+        // Get User
+        document.getElementById('getUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const userId = document.getElementById('userId').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/users/${userId}`);
+                const result = await response.json();
+                const resultDiv = document.getElementById('getUserResult');
+                resultDiv.style.display = 'block';
+
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <strong>User Details:</strong><br>
+                        ID: ${result.id}<br>
+                        Name: ${result.name}<br>
+                        DOB: ${result.dob}<br>
+                        Age: ${result.age}
+                    `;
+                    resultDiv.style.borderLeftColor = '#28a745';
+                } else {
+                    resultDiv.innerHTML = `<strong>Error:</strong> ${result.error}`;
+                    resultDiv.style.borderLeftColor = '#dc3545';
+                }
+            } catch (error) {
+                const resultDiv = document.getElementById('getUserResult');
+                resultDiv.style.display = 'block';
+                resultDiv.innerHTML = `<strong>Error:</strong> ${error.message}`;
+                resultDiv.style.borderLeftColor = '#dc3545';
+            }
+        });
+
+        // Refresh Users
+        document.getElementById('refreshUsers').addEventListener('click', loadUsers);
+
+        // Load Users
+        async function loadUsers() {
+            try {
+                // For demo purposes, we'll show a message since our in-memory demo doesn't support listing users
+                document.getElementById('usersList').innerHTML = `
+                    <p><em>Note: The demo server uses in-memory storage and doesn't support listing all users.</em></p>
+                    <p>You can use the "Get User" section above to retrieve individual users by their ID.</p>
+                `;
+            } catch (error) {
+                document.getElementById('usersList').innerHTML = `<p>Error loading users: ${error.message}</p>`;
+            }
+        }
+
+        // Initial load
+        loadUsers();
+    </script>
+</body>
+</html>
